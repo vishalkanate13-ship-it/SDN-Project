@@ -1,73 +1,199 @@
-# POX
+# SDN-Based Access Control using POX and Mininet
 
-POX is a networking software platform written in Python.
+## 📌 Problem Statement
 
-POX started life as an OpenFlow controller, but can now also function as an
-OpenFlow switch, and can be useful for writing networking software in
-general.  It currently supports OpenFlow 1.0 and includes special support
-for the Open vSwitch/Nicira extensions.
+The objective of this project is to design and implement a Software Defined Networking (SDN) based access control mechanism using Mininet and the POX controller. The system ensures that only authorized hosts are allowed to communicate within the network, while unauthorized hosts are blocked.
 
-POX versions are named.  Starting with POX "gar", POX officially requires
-Python 3.  The last version with support for Python 2 was POX "fangtooth".
-POX should run under Linux, Mac OS, and Windows.  (And just about anywhere
-else -- we've run it on Android phones, under FreeBSD, Haiku, and elsewhere.
-All you need is Python!)  Some features are not available on all platforms.
-Linux is the most featureful.
+---
 
-This README contains some information to get you started, but is purposely
-brief.  For more information, please see the full documentation.
+## 🎯 Objective
 
+* Demonstrate controller-switch interaction in SDN
+* Implement flow rule design using OpenFlow
+* Control network behavior using a centralized controller
+* Validate access control using real-time testing
 
-## Running POX
+---
 
-`pox.py` boots up POX. It takes a list of component names on the command line,
-locates the components, calls their `launch()` function (if it exists), and
-then transitions to the "up" state.
+## 🛠️ Tools & Technologies Used
 
-If you run `./pox.py`, it will attempt to find an appropriate Python 3
-interpreter itself.  In particular, if there is a copy of PyPy in the main
-POX directory, it will use that (for a potentially large performance boost!).
-Otherwise it will look for things called `python3` and fall back to `python`.
-You can also, of course, invoke the desired Python interpreter manually
-(e.g., `python3 pox.py`).
+* Mininet (Network Emulator)
+* POX Controller (Python-based SDN controller)
+* Open vSwitch
+* Ubuntu Linux
 
-The POX commandline optionally starts with POX's own options (see below).
-This is followed by the name of a POX component, which may be followed by
-options for that component.  This may be followed by further components
-and their options.
+---
 
-  ./pox.py [pox-options...] [component] [component-options...] ...
+## 🌐 Network Topology
 
-### POX Options
+A simple topology is used for demonstration:
 
-While components' options are up to the component (see the component's
-documentation), as mentioned above, POX has some options of its own.
-Some useful ones are:
+* 1 Switch (s1)
+* 3 Hosts (h1, h2, h3)
 
- | Option        | Meaning                                                   |
- | ------------- | --------------------------------------------------------- |
- |`--verbose`    | print stack traces for initialization exceptions          |
- |`--no-openflow`| don't start the openflow module automatically             |
+```
+h1 ----\
+        s1
+h2 ----/
+h3 ----/
+```
 
+---
 
-## Components
+## ⚙️ Setup Instructions
 
-POX components are basically Python modules with a few POX-specific
-conventions.  They are looked for everywhere that Python normally looks, plus
-the `pox` and `ext` directories.  Thus, you can do the following:
+### 1. Start POX Controller
 
-  ./pox.py forwarding.l2_learning
+```bash
+cd ~/pox
+./pox.py log.level --DEBUG misc.access_control
+```
 
-As mentioned above, you can pass options to the components by specifying
-options after the component name.  These are passed to the corresponding
-module's `launch()` funcion.  For example, if you want to run POX as an
-OpenFlow controller and control address or port it uses, you can pass those
-as options to the openflow._01 component:
+---
 
-  ./pox.py openflow.of_01 --address=10.1.1.1 --port=6634
+### 2. Start Mininet
 
+```bash
+sudo mn --topo single,3 --controller remote --mac
+```
 
-## Further Documentation
+---
 
-The full POX documentation is available on GitHub at
-https://noxrepo.github.io/pox-doc/html/
+### 3. Verify Network
+
+```bash
+pingall
+```
+
+---
+
+## 🧠 Implementation Details
+
+A custom POX controller (`access_control.py`) is implemented.
+
+### Logic:
+
+* The controller listens for `PacketIn` events.
+* It checks the source MAC address of incoming packets.
+* If the source is in the whitelist → traffic is allowed.
+* Otherwise → traffic is blocked (dropped).
+
+### Allowed Hosts:
+
+* h1 → 00:00:00:00:00:01
+* h2 → 00:00:00:00:00:02
+
+### Blocked Host:
+
+* h3 → 00:00:00:00:00:03
+
+---
+
+## 🔁 Flow Rule Behavior
+
+* Match: Source MAC address
+* Action:
+
+  * Allowed → Forward (FLOOD)
+  * Blocked → Drop
+
+---
+
+## 🧪 Testing & Results
+
+### ✅ Test Case 1: Allowed Communication
+
+```bash
+h1 ping h2
+```
+
+**Result:** Successful communication
+
+---
+
+### ❌ Test Case 2: Blocked Communication
+
+```bash
+h3 ping h1
+```
+
+**Result:** Communication blocked (no reply)
+
+---
+
+### 📊 Pingall Test
+
+```bash
+pingall
+```
+
+**Expected Output:** Partial packet loss (due to blocked host)
+
+---
+
+### 🚀 Throughput Test
+
+```bash
+iperf h1 h2
+```
+
+**Result:** Normal throughput between allowed hosts
+
+---
+
+## 📋 Flow Table Verification
+
+```bash
+sudo ovs-ofctl dump-flows s1
+```
+
+Flow entries confirm controller-driven packet handling.
+
+---
+
+## 📸 Proof of Execution
+
+The following evidence is included:
+
+* Controller logs showing allowed/blocked packets
+* Ping results (successful and failed cases)
+* Iperf output
+* Flow table entries
+
+---
+
+## 📊 Performance Observation
+
+* Latency measured using `ping`
+* Throughput measured using `iperf`
+* Flow behavior analyzed using `ovs-ofctl`
+
+Observation:
+
+* Allowed hosts communicate normally
+* Blocked hosts experience 100% packet loss
+* Controller dynamically enforces policies
+
+---
+
+## ✅ Conclusion
+
+This project successfully demonstrates SDN-based access control using POX and Mininet. The controller dynamically manages network traffic using centralized logic, highlighting the flexibility and programmability of SDN.
+
+---
+
+## 🚀 Future Enhancements
+
+* Dynamic whitelist updates
+* Role-based access control
+* Time-based filtering
+* Traffic monitoring and logging
+
+---
+
+## 📚 References
+
+* Mininet Documentation: https://mininet.org
+* POX Documentation: https://noxrepo.github.io/pox-doc/html/
+
+---
