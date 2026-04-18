@@ -191,9 +191,4 @@ This project successfully demonstrates SDN-based access control using POX and Mi
 
 ---
 
-## 📚 References
 
-* Mininet Documentation: https://mininet.org
-* POX Documentation: https://noxrepo.github.io/pox-doc/html/
-
----
